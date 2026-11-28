@@ -25,7 +25,7 @@ assembled.S:def_word "minus" hash_MINUS
 assembled.S:def_word "bymul", hash_BYMUL 
 assembled.S:def_word "bymod", hash_BYMOD 
 assembled.S:def_word "and" hash_AND 
-assembled.S:def_word "orr" hash_ORR 
+assembled.S:def_word "or" hash_OR 
 assembled.S:def_word "xor" hash_XOR 
 assembled.S:def_word "inverse", hash_INVERSE 
 assembled.S:def_word "negate", hash_NEGATE 
@@ -35,7 +35,7 @@ assembled.S:def_word "equ" hash_EQU
 assembled.S:def_word "less" hash_LESS 
 assembled.S:def_word "uless" hash_ULESS 
 assembled.S:def_word "true" hash_TRUE 
-assembled.S:def_word "false" hash_TRUE 
+assembled.S:def_word "false" hash_FALSE 
 assembled.S:def_word "nan" hash_NAN 
 assembled.S:def_word "char" hash_CHAR
 assembled.S:def_word "chars" hash_CHARS
@@ -57,12 +57,13 @@ assembled.S:def_word "nilq", hash_NILQ
 assembled.S:def_word "nand" hash_NAND
 assembled.S:def_word "douse" hash_UAT 
 assembled.S:def_word "colon" hash_COLON
-assembled.S:def_word "semis" hash_SEMIS
+assembled.S:def_word "semis" hash_SEMIS IMMEDIATE
 assembled.S:def_word "donut" hash_DONUT
-assembled.S:def_word "backslashr" hash_BACKSLASH
-assembled.S:def_word "dollar" hash_dollar
+assembled.S:def_word "backslash" hash_BACKSLASH
+assembled.S:def_word "dollar" hash_dollar IMMEDIATE
 assembled.S:def_word "dot" hash_DOT
 assembled.S:def_word "gbranch" hash_GBRANCH 
+assembled.S:def_word "see" hash_SEE
 assembled.S:def_word "behave", hash_BEHAVE
 assembled.S:def_word "tobeats" hash_TOBEATS 
 assembled.S:def_word "beatsto" hash_BEATSTO 

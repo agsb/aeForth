@@ -104,6 +104,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 # forth return stack pointer, reserved
 #define rpt s1
 
+# forth instruction pointer, reserved
+#define ipt s2
+
+# forth start of compiled dictionary, reserved
+#define nib s3
+
 # forth top of stack, reserved, for easy
 #define tos a0
 
@@ -116,23 +122,17 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 # forth fourth on stack, not reserved
 #define fth a3
 
-# forth user array pointer, reserved
-#define usr a4
+# forth fifth on stack, not reserved
+#define fty a4
 
-# forth instruction pointer, reserved
-#define ipt a5
+# forth user array pointer, reserved
+#define usr a5
 
 # never overwrited in ecalls
 #define nth a6
 
 # always overwrited in ecalls
 #define tmp a7
-
-# forth start of compiled dictionary, reserved
-#define nib s2
-
-# one deep save/load ra
-#define rax s3
 
 #----------------------------------------------------------------------
 # used to count forth word executions
@@ -238,11 +238,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 .macro def_word label:req hash:req flag=0x0 
 ht_\label:
-    .word 9999b - 8
+    .word 9999b - 2 * CELL
     .word (\hash | \flag)
 9999:
 xt_\label:
-
 .endm
 
 #
@@ -266,14 +265,15 @@ xt_\label:
 # aeForth use round-robin stacks of 32 deep, (or chose a 2^N)
 # the stack must start at a multiple of it 
 # and magics by == NOT(DEEP*CELL)
-# for 32 * 4 is 128 as 0xFFFFFF7F
 #
 
 # moves backwards
 
 .equ stacks, 32
 
-.equ stack_deep, (0xFFFFFF7F) 
+# for 32 * 4 is 128 then ~128 as 0xFFFFFF7F
+
+.equ stack_deep, ~(stacks * CELL) 
 
 # data stack
 
@@ -291,8 +291,9 @@ xt_\label:
 	sw nos, 4 (sp) 
 	sw trd, 8 (sp) 
 	sw fth, 12 (sp) 
-	sw nth, 16 (sp) 
-	sw tmp, 20 (sp) 
+	sw fty, 16 (sp) 
+	sw nth, 20 (sp) 
+	sw tmp, 24 (sp) 
 .endm
 
 .macro spulls
@@ -300,8 +301,9 @@ xt_\label:
 	lw nos, 4  (sp) 
 	lw trd, 8  (sp) 
 	lw fth, 12 (sp) 
-	lw nth, 16 (sp) 
-	lw tmp, 20 (sp) 
+	lw fty, 16 (sp) 
+	lw nth, 20 (sp) 
+	lw tmp, 24 (sp) 
 	addi sp, sp, +32
 .endm
 
@@ -336,9 +338,6 @@ xt_\label:
 
 the_ok:
 .ascii " OK\n"
-
-the_miss:
- .asciz " undefined word\n"
 
 the_st:
 .ascii "aeForth 0.63 2026/11\n"
@@ -513,6 +512,17 @@ warp:
         mv t0, tos
 
 	putch '{'
+
+	mv tos, spt
+	call tohex
+
+	putch ' '
+
+	mv tos, rpt
+	call tohex
+
+	putch '}'
+
  
 100:
         call hash
@@ -530,7 +540,7 @@ miss:
 
 	call tohex
 
-	la tos, the_miss
+	la tos, msg_13
 
 	call _puts
 
@@ -604,7 +614,7 @@ hash:
 
         # prepare space
 
-        li nth, BL
+        li fty, BL
 
         # default djb2 hash
 
@@ -617,7 +627,7 @@ hash:
 	# uses tos, nos, trd, tmp
         call _getc
 
-        ble tos, nth, 100b
+        ble tos, fty, 100b
 
         # djb2 hash function
 200:
@@ -634,13 +644,11 @@ hash:
 	# uses tos, nos, trd, tmp
         call _getc
 	
-        li nth, BL
-
 	# less than space ?
-        blt tos, nth, 300b
+        blt tos, fty, 300b
 
 	# more than space ?
-        blt nth, tos, 200b
+        blt fty, tos, 200b
 
         # clear hash high bit
 400:

@@ -2,48 +2,28 @@
  \  
  
  \ --------------------------------------------------------------------- 
-
+ 
  : NOOP ; 
+ 
+ .R .S 
 
  \ --------------------------------------------------------------------- 
- \ constants 
- 
- \ ( -- 0 ) ( 0 ); SEE  
- : 0 
-    $ 0 
-    ; SEE  
- 
- \ ( -- 1 ) ( 1 ); SEE  
- : 1 
-    $ 1 
-    ; SEE  
- 
- \ ( -- 2 ) ( 2 ) ; SEE  
- : 2 
-    $ 2  
-    ; SEE  
- 
- \ ( -- 10 ) ( 10 ); SEE  
- : 10 
-    $ 10 
-    ; SEE  
-
- \ --------------------------------------------------------------------- 
+ \ using FALSE is zero 
  
  \ ( w -- f ) ( 0= ) 
  : 0= 
-    0 =
+    FALSE = 
     ; SEE  
  
  \ ( w -- f ) ( 0< ) 
  : 0< 
-    0 < 
+    FALSE < 
     ; SEE  
  
  \ ( w -- f ) ( 0> ) 
  : 0> 
-    0 SWAP <
-    ; SEE  
+    FALSE SWAP <  
+    ; SEE 
  
  \ --------------------------------------------------------------------- 
  
@@ -59,16 +39,16 @@
  
  \ ( u -- ) ( ALLOT ) 
  : ALLOT 
-    HERE + DP !
+    HERE + DP ! 
     ; 
  
  \ ( c -- ) ( C, ) compile a char 
- : C,
+ : C, 
     HERE C! 1 ALLOT 
     ; 
  
  \ ( w -- ) ( , ) compile a word 
- : ,
+ : , 
     HERE ! CELL ALLOT 
     ; 
  
@@ -99,15 +79,15 @@
  
  \ ( -- ) ( LITERAL ) compiles the value at top of stack 
  : LITERAL 
-    LIT LIT , ,
-    ; IMMEDIATE
+    LIT LIT , , 
+    ; IMMEDIATE 
  
- \ ( -- ) ( [ ) change to EXECUTE mode
+ \ ( -- ) ( [ ) change to EXECUTE mode 
  : [ 
     FALSE STATE ! 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
- \ ( -- ) ( ] ) change to COMPILE mode
+ \ ( -- ) ( ] ) change to COMPILE mode 
  : ] 
     TRUE STATE ! 
     ; 
@@ -118,31 +98,53 @@
  : RECURSE  
     \ there is no return, 
     LIT R> ,  
-    \ compile to self
+    \ compile to self 
     PIKE @ 
-    \ take the xt
+    \ take the xt 
     CELL + CELL + 
     \ could cause dead loops 
     , 
     ; IMMEDIATE  
+ 
+ \ constants 
+ 
+ \ ( -- 0 ) ( 0 ); SEE  
+ : 0 
+    $ 0 LITERAL  
+    ; SEE  
+ 
+ \ ( -- 1 ) ( 1 ); SEE  
+ : 1 
+    $ 1 LITERAL 
+    ; SEE  
+ 
+ \ ( -- 2 ) ( 2 ) ; SEE  
+ : 2 
+    $ 2 LITERAL 
+    ; SEE  
+ 
+ \ ( -- 10 ) ( 10 ); SEE  
+ : 10 
+    $ 10 LITERAL 
+    ; SEE  
  
  \ --------------------------------------------------------------------- 
  
  \ ( -- ) ( CODE ), starts native code, ZZZZ 
  : CODE 
   	\ enable ASM vocabulary 
-	NOOP
+	NOOP 
     ; 
  
  \ ( -- ) ( END-CODE ), ends native code, ZZZZ 
  : END-CODE 
   	\ disable ASM vocabulary 
-	NOOP
+	NOOP 
     ; 
  
  \ ( -- ) ( ;CODE ), does a native call ZZZZ 
  : ;CODE 
-	NOOP
+	NOOP 
     ; 
  
  \ ( w -- ) ( :CODE ), does a native call ZZZZ 
@@ -153,7 +155,7 @@
  \ ( w -- ) ( CODE; ), does a native return ZZZZ 
  \  in RISCV 8067 is jalr zero, 0 (ra) 
  : CODE; 
-    $ 8067 ,  
+    $ 8067 , 
     ; 
  
  \ --------------------------------------------------------------------- 
@@ -164,31 +166,31 @@
  \ ( -- a ) ( BEGIN ), mark a backward offset 
  : BEGIN 
     HERE 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
  \ ( -- ) ( BACK ), goes backward 
  : BACK 
     HERE - , 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
  \ ( a -- ) ( AGAIN ) goes back always 
  : AGAIN 
     LIT BRANCH , 
     BACK 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
  \ ( a -- ) ( UNTIL ) goes back, when TOS is zero 
  : UNTIL 
     LIT ZBRANCH , 
     BACK 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
   strange word 
  \ ( a -- ) ( WHILST ) goes back, when TOS greater than zero 
  : WHILST 
     LIT GBRANCH , 
     BACK 
-    ; IMMEDIATE
+    ; IMMEDIATE 
     ; 
  
  \ --------------------------------------------------------------------- 
@@ -196,50 +198,50 @@
  \ ( -- a ) ( MARK ) mark a forward offset 
  : MARK 
     HERE 0 , 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
  \ ( -- ) ( ENDIF ) resolves a forwad branch 
  : ENDIF 
     HERE OVER - SWAP ! 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
- \ ( -- a ) ( AHEAD ) goes forward
+ \ ( -- a ) ( AHEAD ) goes forward 
  : AHEAD 
     LIT BRANCH , 
     MARK 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
- \ ( -- ) ( IF ) goes forward when TOS = 0
+ \ ( -- ) ( IF ) goes forward when TOS = 0 
  : IF 
     LIT ZBRANCH , 
     MARK 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
  \ strange word 
- \ ( -- ) ( UNTO ) goes forward when TOS > 0
+ \ ( -- ) ( UNTO ) goes forward when TOS > 0 
  : UNTO 
     LIT GBRANCH , 
     MARK 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
- \ ( -- ) ( ELSE ) resolves a IF
+ \ ( -- ) ( ELSE ) resolves a IF 
  : ELSE 
     LIT BRANCH , 
     MARK SWAP ENDIF 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
- \ ( -- ) ( THEN ) ends a IF
+ \ ( -- ) ( THEN ) ends a IF 
  : THEN 
     ENDIF 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
  \ --------------------------------------------------------------------- 
  
- \ ( -- ) ( WHILE ) goes forward, when TOS is zero
+ \ ( -- ) ( WHILE ) goes forward, when TOS is zero 
  : WHILE 
     LIT ZBRANCH , 
     MARK SWAP 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
  \ ( -- ) ( REPEAT ) goes backward to begin 
  : REPEAT 
@@ -264,7 +266,7 @@
     LIT >R , 
     ; IMMEDIATE 
  
-
+ 
  : do_pass 
     \ counter 
     LIT R> , 
@@ -274,25 +276,25 @@
     LIT EQU , 
     LIT ZBRANCH , 
     HERE - , 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
  : do_drops 
     LIT DROP , 
     LIT DROP , 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
  \ ( -- ; w2 w1 -- w2 w1 ) ( LOOP ) 
- : LOOP
+ : LOOP 
     \  limit 
     LIT R> , 
     \  increment by 1 
     LIT 1 , 
     \  do 
     do_pass 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
  \ ( w -- ; w2 w1 -- w2 w1 ) ( +LOOP ) 
- : +LOOP
+ : +LOOP 
     \  limit 
     LIT R> , 
     \  increment by value 
@@ -302,12 +304,12 @@
     ; IMMEDIATE 
  
  \ ( -- w1 ; w2 w1 -- w2 w1 ) ( I ) 
- : I
+ : I 
     LIT R@ , 
-    ; IMMEDIAT
+    ; IMMEDIAT 
  
  \ ( -- w3 ; w4 w3 w2 w1 -- w4 w3 w2 w1 ) ( J ) 
- : J
+ : J 
     LIT R> , 
     LIT R> , 
     LIT R@ , 
@@ -316,22 +318,22 @@
     LIT >R , 
     LIT SWAP , 
     LIT >R , 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
  \ ( -- ; w2 w1 -- ) ( LEAVE ) 
- : LEAVE
+ : LEAVE 
     LIT R> , 
     LIT R> , 
     DO_DROPS 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
  \ --------------------------------------------------------------------- 
  
  \ ( w -- ; -- w ) ( FOR ) make a count down to zero 
- : FOR
+ : FOR 
     HERE 
     LIT >R , 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
  \ ( -- ; w -- w ) ( NEXT ) 
  : NEXT 
@@ -341,28 +343,28 @@
     LIT DUP , 
     LIT GBRANCH , 
     LIT DROP , 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
  \ --------------------------------------------------------------------- 
  \  note: each case place a reference into data stack ! 
  \  better order most used options and define a new word as 
- \
- \  : case-wherever- ( w -- )
- \     \ most frequent first
+ \ 
+ \  : case-wherever- ( w -- ) 
+ \     \ most frequent first 
  \     DUP 0 EQU IF ... ; THEN 
  \     DUP 1 EQU IF ... ; THEN 
  \     DUP 2 EQU IF ... ; THEN 
  \     DUP 3 EQU IF ... ; THEN 
- \     \ default
+ \     \ default 
  \     DROP ... ; ; 
   
  
  \ ( -- ) ( CASE ) 
- : CASE
+ : CASE 
     0 
     ; 
  
- : OF
+ : OF 
     1 + >R 
     LIT OVER , 
     LIT EQU , 
@@ -371,14 +373,14 @@
     DROP R> 
     ; 
  
- : END-OF
+ : END-OF 
     LIT BRANCH , 
     HERE 0 , 
     SWAP DUP HERE 
     SWAP - SWAP ! 
     ; 
  
- : END_CASE
+ : END_CASE 
     LIT DROP , 
     DUP 0 EQU 
     IF DROP ; 
@@ -419,7 +421,7 @@
  
  \ classic djb2 hash algorithm, with XOR, adapted from cdb_hash 
  \ ( c w -- w ) ( DJB2 ) 
- : DJB2
+ : DJB2 
     DUP DUP + 
     DUP + DUP + 
     DUP + DUP + 
@@ -483,7 +485,7 @@
     ; 
  
  \ ( -- ) ( INTERPRET ) 
- : INTERPRET
+ : INTERPRET 
     BEGIN 
     \   found and eval ? 
     HASH SEEK DUP IF 
@@ -502,7 +504,7 @@
  
  \ --------------------------------------------------------------------- 
  
- \  those must be executed
+ \  those must be executed 
  : EXECUTE 
  \ ( w1 -- ; -- w2 ) ( EXECUTE ), execute a in Forth 
     >R 
@@ -520,8 +522,8 @@
  
  \ --------------------------------------------------------------------- 
  
- \ emit one space
-( -- )
+ \ emit one space 
+( -- ) 
  : SPACE 
     LITERAL BL EMIT 
     ; 
@@ -573,7 +575,7 @@
     REPEAT DROP 1 + 
     ; 
  
- : DOQUOTES
+ : DOQUOTES 
     R> TYPEZ >R 
     ; 
  
@@ -584,7 +586,7 @@
  
  \ --------------------------------------------------------------------- 
   
- \ number> and >number not implemented yet
+ \ number> and >number not implemented yet 
  \ only $ and . for hexadecimals 
   
  : HEX 
@@ -606,40 +608,40 @@
  \ --------------------------------------------------------------------- 
  
  \ ( -- ) ( CREATE ) 
- : CREATE
+ : CREATE 
     ISNAME LIT LIT , 
     HERE CELL + CELL + , 
     LIT EXIT , 
     LIT EXIT , 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
  \ ( -- ) ( DOES> ) 
- : DOES>
+ : DOES> 
     R> LATEST @ CELL + CELL + CELL + CELL + ! 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
  \ ( -- ) ( BUILDS ) 
- : <BUILDS
+ : <BUILDS 
     CREATE 
     ; 
  
  \ ( -- ) ( VARIABLE ) 
- : VARIABLE
+ : VARIABLE 
     CREATE 0 , 
     ; 
  
  \ ( w -- ) ( CONSTANT ) 
- : CONSTANT
+ : CONSTANT 
     CREATE , DOES @ 
     ; 
  
  \ ( w -- ) ( BUFFER ) 
- : BUFFER
+ : BUFFER 
     CREATE ALLOT 
     ; 
  
  \ ( w -- ) ( ARRAY ) 
- : ARRAY
+ : ARRAY 
     CREATE ALLOT 
     DOES + @ 
     ; 
@@ -647,12 +649,12 @@
  \ --------------------------------------------------------------------- 
  
  \ ( w -- ) ( VALUE ) 
- : VALUE
+ : VALUE 
     CONSTANT 
     ; 
  
  \ ( w -- ) ( TO ) 
- : TO
+ : TO 
     TICK 
     STATE @ 
     IF LIT LIT , 
@@ -665,40 +667,40 @@
  \ --------------------------------------------------------------------- 
  
  \ ( -- ) ( DEFER ) 
- : DEFER
+ : DEFER 
     ISNAME 
     LIT ; , 
     LIT ; , 
-    ; IMMEDIATE
+    ; IMMEDIATE 
  
  \ ( -- ) ( IS ) 
- : IS
+ : IS 
     TICK ! 
     ; 
  
  \ --------------------------------------------------------------------- 
  
  \ ( c -- ) ( SKIPK ) skip while equal key 
- : SKIPK
+ : SKIPK 
     BEGIN KEY OVER OVER = 
     IF DROP FALSE ELSE TRUE THEN 
     UNTIL 
     ; 
  
  \ ( c -- ) ( SCANK ) scan while not equal key 
- : SCANK
+ : SCANK 
     BEGIN KEY OVER OVER = INVERSE 
     IF DROP FALSE ELSE TRUE THEN 
     UNTIL 
     ; 
  
  \ ( -- ) ( ( ) scan while not ') 
- : (
+ : ( 
     LITERAL ')' SCANK DROP 
     ; 
  
  \ ( -- ) ( \ ) scan to new line 
- : \
+ : \ 
     LITERAL '\N' SCANK DROP 
     ; 
  
@@ -771,22 +773,22 @@
  
  \ --------------------------------------------------------------------- 
  
- \ ( -- c ) ( BL ) white space to TOS
+ \ ( -- c ) ( BL ) white space to TOS 
  : BL 
     $ 32 
     ; 
  
- \ ( -- c ) ( QU ) double quotes to TOS
+ \ ( -- c ) ( QU ) double quotes to TOS 
  : QU 
     $ 34 
     ; 
  
- \ ( a -- ) ( ON ) store TRUE at address
+ \ ( a -- ) ( ON ) store TRUE at address 
  : ON 
     TRUE SWAP ! 
     ; 
  
- \ ( a -- ) ( OFF ) store FALSE at address
+ \ ( a -- ) ( OFF ) store FALSE at address 
  : OFF 
     FALSE SWAP ! 
     ; 
@@ -800,8 +802,8 @@
  
  \ ( w1 w2 w3 -- w4  ( */ ) w4 = w1 * w2 / w3 
  : */ 
-    >R BYMUL R> BYMOD DROP
-    ;
+    >R BYMUL R> BYMOD DROP 
+    ; 
  
  \ ( w1 w2 -- w2 ) ( NIP ) 
  : NIP 
@@ -837,10 +839,10 @@
  \ --------------------------------------------------------------------- 
  \ E.10 The optional Exception set 
  
-VARIABLE HANDLER
-
-$ 0 HANDLER !
-
+VARIABLE HANDLER 
+ 
+$ 0 HANDLER ! 
+ 
  : CATCH 
     SP@ >R 
     HANDLER @ >R 
@@ -879,6 +881,6 @@ $ 0 HANDLER !
     ; 
  
  \ --------------------------------------------------------------------- 
-
- BYE
-
+ 
+ BYE 
+ 

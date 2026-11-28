@@ -67,8 +67,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 # generic push into memory
 .macro push reg stk 
         addi \stk, \stk, -1 * CELL
-        # round robin hack
-        andi \stk, \stk, stack_deep
+       # round robin hack
+#        andi \stk, \stk, stack_deep
         sw \reg, 0 (\stk)
 .endm
 
@@ -77,7 +77,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         lw \reg, 0 (\stk)
         addi \stk, \stk, +1 * CELL
         # round robin hack
-        andi \stk, \stk, stack_deep
+#        andi \stk, \stk, stack_deep
 .endm
 
 #---------------------------------------------------------------------- 
@@ -683,10 +683,8 @@ def_word "gbranch" hash_GBRANCH
 .equ hash_SEE, 0x0B881316 #; ( SEE )
 def_word "see" hash_SEE
 	push tos spt
-	
 	lw fth, LAST * CELL (usr)
-	
-	lw nth, HEAP * CELL (usr)
+	lw fty, HEAP * CELL (usr)
 	
 	call dump
 	
@@ -695,16 +693,91 @@ def_word "see" hash_SEE
 	j next
 	
 #----------------------------------------------------------------------
+
+# see data stack
+# ( -- ) #; ( .S )
+.equ hash_DOTS, 0x005966B8 #; ( .S )
+def_word "dots" hash_DOTS
+	push tos spt
+	
+	li tos, 'S'
+	call _putc
+
+	lw fty, SPTR * CELL (usr)
+	mv fth, spt
+
+	call istacks
+
+	pull tos spt
+	j next
+
+# see return stack
+# ( -- ) #; ( .R )
+.equ hash_DOTR, 0x005966B9 #; ( .R ) 
+def_word "dotr" hash_DOTR
+	push tos spt
+	
+	li tos, 'R'
+	call _putc
+
+	lw fty, RPTR * CELL (usr)
+	mv fth, rpt
+
+	call istacks
+
+	pull tos spt
+	j next
+
+# print a stack in line, top to bottom
+istacks:
+	spush ra
+
+	mv tos, fth
+	call tohex
+	
+	li tos, ' '
+	call _putc
+
+	li tos, '['
+	call _putc
+100:	
+	lw tos, 0 (fth)
+	call tohex
+	
+	li tos, ' '
+	call _putc
+
+	addi fth, fth, CELL
+	blt fth, fty, 100b
+	
+	li tos, ']'
+	call _putc
+
+	li tos, ' '
+	call _putc
+
+	mv tos, fty
+	call tohex
+
+	spull ra
+	ret
+
+#----------------------------------------------------------------------
 hexto:
 # safe inside Forth words, direct use getc
 # strict to use a0, a1, a2, a7 in getc 
 # using a3 a6 a7 as extras for easy
 
 	# saves
+
 	spush ra
 
+	spush fty
+
+	spush fth
+
 	# prepare space
-	li nth, BL
+	li fty, BL
 
         # clear result
         mv fth, zero
@@ -714,7 +787,7 @@ hexto:
         call _getc
 
 	# controls ?
-        ble tos, nth, 100b
+        ble tos, fty, 100b
 
 	# verify ASCII valid digit and convert it
 200:
@@ -754,16 +827,21 @@ hexto:
         call _getc
 
 	# controls ?
-        blt tos, nth, 400b
+        blt tos, fty, 400b
 
 	# more than space ?
-        blt nth, tos, 200b
+        blt fty, tos, 200b
 
 	# copy value 
 500:
 	mv tos, fth
 
-	# load ra
+	# loads
+
+	spull fth
+
+	spull fty
+
 	spull ra
 
         ret
@@ -785,9 +863,13 @@ tohex:
 
 	spush ra
 
+	spush fty
+
+	spush fth
+
 	# prepare
 
-	mv nth, tos
+	mv fty, tos
 
 	li fth, CELL * 8
 
@@ -797,7 +879,7 @@ tohex:
 
         addi fth, fth, -4
 
-        srl tos, nth, fth
+        srl tos, fty, fth
 
         andi tos, tos, 15
 
@@ -817,15 +899,22 @@ tohex:
 300:
 	# loads
 
+	spull fth
+
+	spull fty
+
 	spull ra
 
         ret
 
 #--------------------------------------------------------------------- 
-
+# dumps memory content from fth to nth
+# 
 dump:
 	# saves
 	spush ra
+
+/*
 
 	li tos, '\n'
 	call _putc
@@ -845,11 +934,13 @@ dump:
 	li tos, ']'
 	call _putc
 	
+*/
+
 	li tos, '\n'
 	call _putc
 
 100:
-	ble nth, fth, 200f
+	ble fty, fth, 200f
 
 	li tos, ' '
 	call _putc
