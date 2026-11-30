@@ -27,8 +27,11 @@
 
 28/11/2026
 
-    Just using ~128 breaks the push/pull on stack
+    Just using ~128 for round-robin stacks
+    breaks the push/pull on stack,
     better left it without checks by now.
+    
+    Using another set of registers, see inside aeforth.S
 
     Expand functions to hexto, tohex, dump, view
 
