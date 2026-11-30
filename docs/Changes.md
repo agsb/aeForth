@@ -25,6 +25,13 @@
 
 ## Done
 
+28/11/2026
+
+    Just using ~128 breaks the push/pull on stack
+    better left it without checks by now.
+
+    Expand functions to hexto, tohex, dump, view
+
 21/11/2026
 
     Include some words for easy debug

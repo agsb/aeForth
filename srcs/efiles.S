@@ -43,10 +43,10 @@ all names must end with zero.
 # OPEN / CREATE FILE using openat (Syscall 56)
 # ( cstr flags name mode -- fd )
 fs_open:				
-        lw a0,  0 (spt) # -100, for AT_FDCWD: look in current working directory
-        lw a1,  4 (spt) # Address of filename string
-        lw a2,  8 (spt)	# 66, for O_CREAT (64) | O_RDWR (2) or 0, for must exist and read_only 
-        lw a3, 12 (spt)	# 420, for 0644 Mode: Permissions (rw-------)
+        lw a0,  0 (dsp) # -100, for AT_FDCWD: look in current working directory
+        lw a1,  4 (dsp) # Address of filename string
+        lw a2,  8 (dsp)	# 66, for O_CREAT (64) | O_RDWR (2) or 0, for must exist and read_only 
+        lw a3, 12 (dsp)	# 420, for 0644 Mode: Permissions (rw-------)
         li a7, 56       # openat syscall number
         ecall           # Call Linux Kernel -> returns File Descriptor in a0
 	ret
@@ -54,7 +54,7 @@ fs_open:
 # CLOSE FILE using close (Syscall 57)
 # ( fd -- n )
 fs_close:			
-        lw a0, 0 (spt)  # Pass File Descriptor to close
+        lw a0, 0 (dsp)  # Pass File Descriptor to close
         li a7, 57       # close syscall number
         ecall           # Call Linux Kernel
 	ret
@@ -64,9 +64,9 @@ fs_close:
 # seek_set (0) = start, seek_cur (1) = actual, seek_end (2) = end
 # ( pos fd -- n )
 fs_seek:
-        lw a0, 0 (spt)  # fd file descriptor)
-        lw a1, 4 (spt)  # offset = 1024 bytes
-        lw a2, 8 (spt)  # whence = 0 (SEEK_SET)
+        lw a0, 0 (dsp)  # fd file descriptor)
+        lw a1, 4 (dsp)  # offset = 1024 bytes
+        lw a2, 8 (dsp)  # whence = 0 (SEEK_SET)
         li a7, 62       # Syscall number for lseek
         ecall           # Invoke Linux Kernel 
 	ret
@@ -74,9 +74,9 @@ fs_seek:
 # READ FROM FILE using read (Syscall 63)
 # ( u a fd -- n )
 fs_read:				
-        lw a0, 0 (spt)  # fd file descriptor
-        lw a1, 4 (spt)  # Pointer to the destination buffer
-        lw a2, 8 (spt)  # Maximum number of bytes to read
+        lw a0, 0 (dsp)  # fd file descriptor
+        lw a1, 4 (dsp)  # Pointer to the destination buffer
+        lw a2, 8 (dsp)  # Maximum number of bytes to read
         li a7, 63       # Syscall ID: sys_read
         ecall           # Call the Linux kernel
 	ret
@@ -84,9 +84,9 @@ fs_read:
 # WRITE TO FILE using write (Syscall 64)
 # ( n a fd -- n2 )
 fs_write:		
-        lw a0, 0 (spt)  # Pass saved File Descriptor
-        lw a1, 4 (spt)  # Address of text buffer
-        lw a2, 8 (spt)  # Buffer length in bytes
+        lw a0, 0 (dsp)  # Pass saved File Descriptor
+        lw a1, 4 (dsp)  # Address of text buffer
+        lw a2, 8 (dsp)  # Buffer length in bytes
         li a7, 64       # write syscall number
         ecall           # Call Linux Kernel -> returns bytes written in a0
 	ret
@@ -115,28 +115,28 @@ FD_VOID
 # ( cname n mode fd -- fd ) #; ( FD_OPEN ), open or create
 .equ hash_FDOPEN, 0x19337D2C #; ( FD_OPEN ) 
 def_word "fileopen" hash_FDOPEN
-	push tos spt
+	push tos dsp
 	call fs_open
         j next
 
 # ( fd -- w ) #; ( FD_CLOSE )
 .equ hash_FDCLOSE, 0x3FF2400E #; ( FD_CLOSE ) 
 def_word "fileclose" hash_FDCLOSE
-	push tos spt
+	push tos dsp
 	call fs_close
         j next
 
 # ( size buffer fd -- w ) #; ( FD_READ )
 .equ hash_FDREAD, 0x192ED68A #; ( FD_READ ) 
 def_word "fileread" hash_FDREAD
-	push tos spt
+	push tos dsp
 	call fs_read
         j next
 
 # ( size buffer fd -- w ) #; ( FD_WRITE )
 .equ hash_FDWRITE, 0x3F24DDE5 #; ( FD_WRITE ) 
 def_word "filewrite" hash_FDWRITE
-	push tos spt
+	push tos dsp
 	call fs_write
         j next
 
@@ -146,7 +146,7 @@ def_word "filewrite" hash_FDWRITE
 # whence=2, offset=0, results in size of file 
 .equ hash_FDSEEK, 0x192D39A0 #; ( FD_SEEK ) 
 def_word "fileseek" hash_FDSEEK
-	push tos spt
+	push tos dsp
 	call fs_seek
         j next
 

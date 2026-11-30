@@ -99,10 +99,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 # What are the ordinal numbers 1st, 2nd, 3rd, and 4th?
 
 # forth parameter stack pointer, reserved
-#define spt s0
+#define dsp s0
 
 # forth return stack pointer, reserved
-#define rpt s1
+#define rsp s1
 
 # forth instruction pointer, reserved
 #define ipt s2
@@ -391,6 +391,8 @@ _rp0:
 #----------------------------------------------------------------------
 # now the main forth dictionary
 
+.p2align 4, 0x0
+
 #----------------------------------------------------------------------
 # use for free allocation, static messages, etc 
 
@@ -485,12 +487,14 @@ setup:
 abort:
 # reset data stack
         lw tos, SPTR * CELL (usr)  
-        mv spt, tos
+	# addi tos, tos, -1 * CELL
+        mv dsp, tos
 
 quit:
 # reset return stack
         lw tos, RPTR * CELL (usr) 
-        mv rpt, tos
+	# addi tos, tos, -1 * CELL
+        mv rsp, tos
 
 # clean TOS
 
@@ -511,29 +515,39 @@ mode:
 warp:
         mv t0, tos
 
+/*
 	putch '{'
 
-	mv tos, spt
+	mv tos, usr
 	call tohex
 
 	putch ' '
 
-	mv tos, rpt
+	mv tos, dsp
+	call tohex
+
+	putch ' '
+
+	mv tos, rsp
+	call tohex
+
+	putch ' '
+
+	mv tos, ipt
 	call tohex
 
 	putch '}'
-
+*/
  
 100:
         call hash
 
         call seek
 
+	bnez tos, eval
+
 # missed a word ?
 miss:
-
-	bne tos, zero, eval
-
 	putch '?'
 
 	mv tos, fth
@@ -749,9 +763,8 @@ unnest:
 
 	putch 'U'
 	
-        lw ipt, 0 (rpt)
-        addi rpt, rpt, CELL
-	andi rpt, rpt, stack_deep 
+        lw ipt, 0 (rsp)
+        addi rsp, rsp, +1*CELL
         j next 
 
 #---------------------------------------------------------------------- 
@@ -763,9 +776,8 @@ nest:
 
 	putch 'N' 
 
-        addi rpt, rpt, -1*CELL
-	andi rpt, rpt, stack_deep 
-	sw ipt, 0 (rpt)
+        addi rsp, rsp, -1*CELL
+	sw ipt, 0 (rsp)
 move: 
         mv ipt, nos 
  

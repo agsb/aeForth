@@ -7,6 +7,14 @@
  
  .R .S 
 
+ $ 0 .S 
+ $ 1 .S 
+ $ 2 .S 
+ $ 3 .S
+
+ .R .S
+
+
  \ --------------------------------------------------------------------- 
  \ using FALSE is zero 
  
@@ -44,7 +52,7 @@
  
  \ ( c -- ) ( C, ) compile a char 
  : C, 
-    HERE C! 1 ALLOT 
+    HERE C! CHAR ALLOT 
     ; 
  
  \ ( w -- ) ( , ) compile a word 
@@ -54,7 +62,7 @@
  
  \ ( w1 -- w2 ) ( ALIGNED ) align a address to CELLS 
  : ALIGNED 
-    CELL 1 - >R R@ + R> INVERSE + 
+    CELL CHAR - >R R@ + R> INVERSE + 
     ; 
  
  \ ( w1 -- w2 ) ( ALIGN ) align to CELLS 
