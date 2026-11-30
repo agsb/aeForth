@@ -67,23 +67,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 # using GEMINI round-robin
 
 # generic push into memory
-# round robin hack ~~~commented
 .macro push reg stk
-#  	andi t0, \stk, -128
         addi \stk, \stk, -1 * CELL
-#        andi \stk, \stk, 127
-#        or \stk, \stk, t0
         sw \reg, 0 (\stk)
 .endm
 
 # generic pull from memory
-# round robin hack
 .macro pull reg stk
         lw \reg, 0 (\stk)
- #       andi t0, \stk, -128
         addi \stk, \stk, +1 * CELL
- #       andi \stk, \stk, 127
- #       or  \stk, \stk, t0
 .endm
 
 #---------------------------------------------------------------------- 

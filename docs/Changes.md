@@ -25,6 +25,11 @@
 
 ## Done
 
+30/11/2026
+
+    Discard round-robin stack ideas, best place a safe guard (4 CELLS)
+    and check stack limits for dsp and rsp, in some place.
+
 28/11/2026
 
     Just using ~128 for round-robin stacks

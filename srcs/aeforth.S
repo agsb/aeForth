@@ -51,7 +51,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 # aeForth with MITC, 
 #
-#   	praise 1/9967
+#           praise 1/9967
 #
 # Using 
 #        Minimal Indirect Thread Code
@@ -63,12 +63,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 #---------------------------------------------------------------------
 #
-#	about hash:
+#        about hash:
 #
-# 	loads a valid sequence of ascii from input stream, 
-# 	does a crude digest a word, 
-# 	does not handle EOF or errors, wipes all controls.
-#	any word must be between spaces
+#         loads a valid sequence of ascii from input stream, 
+#         does a crude digest a word, 
+#         does not handle EOF or errors, wipes all controls.
+#        any word must be between spaces
 #
 #----------------------------------------------------------------------
 #
@@ -154,11 +154,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 # essential
 
-.equ FALSE, 0x00000000
+.equ FALSE, 0x00000000 
 
-.equ TRUE,  0xFFFFFFFF
+.equ TRUE,  0xFFFFFFFF 
 
-.equ NAN,   0x80000000
+.equ NAN,   0x80000000 
 
 # sizeof a CELL
 
@@ -269,65 +269,67 @@ xt_\label:
 
 # moves backwards
 
-.equ stacks, 32
+.equ LEVELS, 32
 
-# for 32 * 4 is 128 then ~128 as 0xFFFFFF7F
-
-.equ stack_deep, ~(stacks * CELL) 
+.equ GUARD, 4 
 
 # data stack
 
-.equ sp_size, stacks * CELL
+.equ sp_size, LEVELS * CELL
 
 # return stack
 
-.equ rp_size, stacks * CELL
+.equ rp_size, LEVELS * CELL
+
+# safe space 
+
+.equ guards, GUARD * CELL
 
 #----------------------------------------------------------------------
 
 .macro spushs
-	addi sp, sp, -32
-	sw tos, 0 (sp) 
-	sw nos, 4 (sp) 
-	sw trd, 8 (sp) 
-	sw fth, 12 (sp) 
-	sw fty, 16 (sp) 
-	sw nth, 20 (sp) 
-	sw tmp, 24 (sp) 
+        addi sp, sp, -32
+        sw tos, 0 (sp) 
+        sw nos, 4 (sp) 
+        sw trd, 8 (sp) 
+        sw fth, 12 (sp) 
+        sw fty, 16 (sp) 
+        sw nth, 20 (sp) 
+        sw tmp, 24 (sp) 
 .endm
 
 .macro spulls
-	lw tos, 0  (sp) 
-	lw nos, 4  (sp) 
-	lw trd, 8  (sp) 
-	lw fth, 12 (sp) 
-	lw fty, 16 (sp) 
-	lw nth, 20 (sp) 
-	lw tmp, 24 (sp) 
-	addi sp, sp, +32
+        lw tos, 0  (sp) 
+        lw nos, 4  (sp) 
+        lw trd, 8  (sp) 
+        lw fth, 12 (sp) 
+        lw fty, 16 (sp) 
+        lw nth, 20 (sp) 
+        lw tmp, 24 (sp) 
+        addi sp, sp, +32
 .endm
 
 .macro spush reg
-	addi sp, sp, -4
-	sw \reg, 0 (sp)
+        addi sp, sp, -4
+        sw \reg, 0 (sp)
 .endm
 
 .macro spull reg
-	lw \reg, 0 (sp)
-	addi sp, sp, +4
+        lw \reg, 0 (sp)
+        addi sp, sp, +4
 .endm
 
 .macro putchr
-	spushs	
+        spushs        
         call _putc
-	spulls
+        spulls
 .endm
 
 .macro putch cc
-	spushs
+        spushs
         li tos, \cc
         call _putc
-	spulls
+        spulls
 .endm
 
 #----------------------------------------------------------------------
@@ -354,7 +356,7 @@ the_st:
 # There is no spoon.
 
 .section .bss
-.p2align 4, 0x0
+.p2align 7, 0x0
 
 #----------------------------------------------------------------------
 # Note:
@@ -362,35 +364,27 @@ the_st:
 # statics + user_size + sp_size + rp_size must be less than 2024 bytes
 # because code uses addi (+12bits) to setup offset address
 
-# for use of round robin, stacks must be bytes aligned to deep * CELL
-# (deep)*(CELL) is 32 * 4, 128 which is masked by 1*101111111 
-#
-.option push
-.option norelax 
-
 #----------------------------------------------------------------------
 # common user structure and some spare space, 32 x CELL, 128 bytes
 _us0:
-.p2align 7, 0x0
 .skip usr_size
 
 #----------------------------------------------------------------------
 # data stack grows backward, bottom, 32 x CELL, 128 bytes
-.p2align 7, 0x0
+.p2align 4, 0x0
 .skip sp_size
 _sp0:
+.skip guards
 
 #----------------------------------------------------------------------
 # return stack grows backward, bottom, 32 x CELL, 128 bytes
-.p2align 7, 0x0
+.p2align 4, 0x0
 .skip rp_size
 _rp0:
-
-.option pop
+.skip guards
 
 #----------------------------------------------------------------------
 # now the main forth dictionary
-
 .p2align 4, 0x0
 
 #----------------------------------------------------------------------
@@ -487,13 +481,11 @@ setup:
 abort:
 # reset data stack
         lw tos, SPTR * CELL (usr)  
-	# addi tos, tos, -1 * CELL
         mv dsp, tos
 
 quit:
 # reset return stack
         lw tos, RPTR * CELL (usr) 
-	# addi tos, tos, -1 * CELL
         mv rsp, tos
 
 # clean TOS
@@ -506,6 +498,10 @@ mode:
         # EXECUTE is 0
         sw tos, STAT * CELL (usr) 
 
+	la ipt, _warp
+
+	j next
+
 #----------------------------------------------------------------------
 
 #----------------------------------------------------------------------
@@ -516,58 +512,40 @@ warp:
         mv t0, tos
 
 /*
-	putch '{'
+        putch '{'
 
-	mv tos, usr
-	call tohex
+        mv tos, usr
+        call tohex
 
-	putch ' '
+        putch ' '
 
-	mv tos, dsp
-	call tohex
+        mv tos, dsp
+        call tohex
 
-	putch ' '
+        putch ' '
 
-	mv tos, rsp
-	call tohex
+        mv tos, rsp
+        call tohex
 
-	putch ' '
+        putch ' '
 
-	mv tos, ipt
-	call tohex
+        mv tos, ipt
+        call tohex
 
-	putch '}'
+        putch '}'
 */
  
-100:
+cont:
+	call clip
+
         call hash
 
         call seek
 
-	bnez tos, eval
+        bnez tos, eval
 
-# missed a word ?
-miss:
-	putch '?'
+	j miss
 
-	mv tos, fth
-
-	call tohex
-
-	la tos, msg_13
-
-	call _puts
-
-	# check if compiling and move PIKE to HEAP
-        lw nos, STAT * CELL (usr)
-
-        # EXECUTE is FALSE
-        beqz nos, 200
-        lw nos, PIKE * CELL (usr)
-        sw nos, HEAP * CELL (usr)
-200:
-	j 100b
-	
 #---------------------------------------------------------------------
 # Eval What Do ( xt -- )
 eval:
@@ -577,26 +555,26 @@ eval:
 
         lw trd, STAT * CELL (usr)
 
-	li tmp, EXECUTE
+        li tmp, EXECUTE
 
         beq trd, tmp, execute
 
         # immediate ? if flag in tmp
 
         lw tmp, -1 * CELL (tos)
-	
-	srl tmp, tmp, 31
+        
+        srl tmp, tmp, 31
 
-	bne tmp, zero, execute
+        bne tmp, zero, execute
 
 # must uses for argument
 
 # compiling
 compile:
-	
+        
         call comma
 
-	mv tos, t0
+        mv tos, t0
 
         j warp
 
@@ -606,14 +584,83 @@ execute:
         # could be a move instead of la  
         la ipt, _warp
 
-	mv nos, tos
+        mv nos, tos
 
-	mv tos, t0
+        mv tos, t0
 
         j pick
 
 _warp:
         .word warp
+
+#---------------------------------------------------------------------
+# missed a word ?
+miss:
+        putch '?'
+
+        mv tos, fth
+
+        call tohex
+
+	putch ' '
+
+        la tos, msg_13
+
+        call _puts
+
+	putch '\n'
+
+        # check if compiling and move PIKE to HEAP
+        lw nos, STAT * CELL (usr)
+
+        # EXECUTE is FALSE
+        beqz nos, 200f
+        lw nos, PIKE * CELL (usr)
+        sw nos, HEAP * CELL (usr)
+200:
+        j cont
+        
+#---------------------------------------------------------------------
+clip:
+        # 1. Check Data Stack Underflow (s0 > _sp0)
+        lw   nos, SPTR * CELL (usr)
+        bgtu dsp, nos, d_underflow
+
+        # 2. Check Data Stack Overflow (s0 < _sp_limit)
+        addi nos, nos, -1 * sp_size
+        bltu dsp, nos, d_overflow
+
+        # 3. Check Return Stack Underflow (s1 > _rp0)
+        lw   nos, RPTR * CELL (usr)
+        bgtu rsp, nos, r_underflow
+
+        # 4. Check Return Stack Overflow (s1 < _rp_limit)
+        addi nos, nos, -1 * rp_size
+        bltu rsp, nos, r_overflow
+
+	ret
+
+d_underflow:
+	la tos, msg_4
+	j message
+
+d_overflow:
+	la tos, msg_3
+	j message
+
+r_underflow:
+	la tos, msg_6
+	j message
+
+r_overflow:
+	la tos, msg_5
+	j message
+   
+message:   
+
+        call _puts
+
+	j abort 
 
 #---------------------------------------------------------------------
 # Hash a Word from input stream ( -- hash )
@@ -638,7 +685,7 @@ hash:
 
         # skip spaces and controls, not handle EOF or error
 100:
-	# uses tos, nos, trd, tmp
+        # uses tos, nos, trd, tmp
         call _getc
 
         ble tos, fty, 100b
@@ -655,13 +702,13 @@ hash:
 
         # scan spaces and controls, not handle EOF or error
 300:
-	# uses tos, nos, trd, tmp
+        # uses tos, nos, trd, tmp
         call _getc
-	
-	# less than space ?
+        
+        # less than space ?
         blt tos, fty, 300b
 
-	# more than space ?
+        # more than space ?
         blt fty, tos, 200b
 
         # clear hash high bit
@@ -670,8 +717,8 @@ hash:
 
         srli fth, fth, 1
 
-	# return hash
-	mv tos, fth
+        # return hash
+        mv tos, fth
 
         spull ra
 
@@ -686,14 +733,14 @@ seek:
 
         # prepare
         
-	mv fth, tos
+        mv fth, tos
 
         lw tos, LAST * CELL (usr)
 
  100:
         # verify end of dictionary
 
-        beqz tos, 200
+        beqz tos, 200f
 
         # backward linked list
 
@@ -761,8 +808,8 @@ comma:
 # aka EXIT
 unnest: 
 
-	putch 'U'
-	
+        putch 'U'
+        
         lw ipt, 0 (rsp)
         addi rsp, rsp, +1*CELL
         j next 
@@ -774,10 +821,10 @@ nest:
         addi cn2, cn2, 1
 .endif
 
-	putch 'N' 
+        putch 'N' 
 
         addi rsp, rsp, -1*CELL
-	sw ipt, 0 (rsp)
+        sw ipt, 0 (rsp)
 move: 
         mv ipt, nos 
  
@@ -788,12 +835,12 @@ next:
         addi cn0, cn0, 1
 .endif
 
-	putch 'X' 
+        putch 'X' 
 
         # no round-robin limit
         lw nos, 0 (ipt)
         addi ipt, ipt, CELL
-	
+        
 #---------------------------------------------------------------------- 
 # this is the tipping point, above nib only compiled words 
 # when (nos > nib) goto nest

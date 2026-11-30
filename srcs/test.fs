@@ -1,5 +1,5 @@
  \ Copyright 2026 Alvaro Gomes Sobral Barcellos 
- \  
+ \ 
  
  \ --------------------------------------------------------------------- 
  
@@ -7,13 +7,13 @@
  
  .R .S 
 
- $ 0 .S 
- $ 1 .S 
- $ 2 .S 
- $ 3 .S
+ ONOMATOPEA
+ 
+ \ test 
+   \ test 
+     \ test
 
- .R .S
-
+    \ there is no return, 
 
  \ --------------------------------------------------------------------- 
  \ using FALSE is zero 
@@ -21,16 +21,16 @@
  \ ( w -- f ) ( 0= ) 
  : 0= 
     FALSE = 
-    ; SEE  
+    ; SEE 
  
  \ ( w -- f ) ( 0< ) 
  : 0< 
     FALSE < 
-    ; SEE  
+    ; SEE 
  
  \ ( w -- f ) ( 0> ) 
  : 0> 
-    FALSE SWAP <  
+    FALSE SWAP < 
     ; SEE 
  
  \ --------------------------------------------------------------------- 
@@ -75,14 +75,14 @@
     LATEST @ CELL + DUP @ NAN OR SWAP ! 
     ; 
  
- \ ( a -- a F ) ( IMMEDIATE? ) verify if a word is a immediate  
+ \ ( a -- a F ) ( IMMEDIATE? ) verify if a word is a immediate 
  : IMMEDIATE? 
     CELL + @ NAN AND 0# 
     ; 
  
- \ ( a -- a F ) ( EXECUTE? ) verify if executing ANSI EXECUTE is FALSE  
+ \ ( a -- a F ) ( EXECUTE? ) verify if executing ANSI EXECUTE is FALSE 
  : EXECUTE? 
-    STATE @ FALSE =  
+    STATE @ FALSE = 
     ; 
  
  \ ( -- ) ( LITERAL ) compiles the value at top of stack 
@@ -103,56 +103,56 @@
  \ USE NOT CLEAR COULD BE: BEGIN WHILE REPEAT 
  
  \ ( -- ) ( RECURSE ) compiles the word been compiled 
- : RECURSE  
-    \ there is no return, 
-    LIT R> ,  
-    \ compile to self 
+ \ take the xt 
+ \ could cause dead loops 
+ : RECURSE 
+ \ there is no return, 
+    LIT R> , 
+ \ compile to self 
     PIKE @ 
-    \ take the xt 
     CELL + CELL + 
-    \ could cause dead loops 
     , 
-    ; IMMEDIATE  
+    ; IMMEDIATE 
  
  \ constants 
  
- \ ( -- 0 ) ( 0 ); SEE  
+ \ ( -- 0 ) ( 0 ); SEE 
  : 0 
-    $ 0 LITERAL  
-    ; SEE  
+    $ 0 LITERAL 
+    ; SEE 
  
- \ ( -- 1 ) ( 1 ); SEE  
+ \ ( -- 1 ) ( 1 ); SEE 
  : 1 
     $ 1 LITERAL 
-    ; SEE  
+    ; SEE 
  
- \ ( -- 2 ) ( 2 ) ; SEE  
+ \ ( -- 2 ) ( 2 ) ; SEE 
  : 2 
     $ 2 LITERAL 
-    ; SEE  
+    ; SEE 
  
- \ ( -- 10 ) ( 10 ); SEE  
+ \ ( -- 10 ) ( 10 ); SEE 
  : 10 
     $ 10 LITERAL 
-    ; SEE  
+    ; SEE 
  
  \ --------------------------------------------------------------------- 
  
  \ ( -- ) ( CODE ), starts native code, ZZZZ 
  : CODE 
-  	\ enable ASM vocabulary 
-	NOOP 
+          \ enable ASM vocabulary 
+        NOOP 
     ; 
  
  \ ( -- ) ( END-CODE ), ends native code, ZZZZ 
  : END-CODE 
-  	\ disable ASM vocabulary 
-	NOOP 
+          \ disable ASM vocabulary 
+        NOOP 
     ; 
  
  \ ( -- ) ( ;CODE ), does a native call ZZZZ 
  : ;CODE 
-	NOOP 
+        NOOP 
     ; 
  
  \ ( w -- ) ( :CODE ), does a native call ZZZZ 
@@ -167,9 +167,9 @@
     ; 
  
  \ --------------------------------------------------------------------- 
-  
+ 
  \  remember 0x0 is FALSE, ever 
-  
+ 
  
  \ ( -- a ) ( BEGIN ), mark a backward offset 
  : BEGIN 
@@ -365,7 +365,7 @@
  \     DUP 3 EQU IF ... ; THEN 
  \     \ default 
  \     DROP ... ; ; 
-  
+ 
  
  \ ( -- ) ( CASE ) 
  : CASE 
@@ -401,15 +401,18 @@
  \ --------------------------------------------------------------------- 
  
  \ ( -- ) ( :ISNAME ) makes a header 
+ : :ISNAME
     LATEST @ , 
     HASH , 
     ; 
  
  \ ( -- ) ( :NONAME ) makes a content 
+ : :NONAME
     HERE LBRACK 
     ; 
  
  \ ( -- ) ( : ) aka figforth semicolon 
+ : :
     \  SAVE HERE, PANIC IF SEMIS NOT FOLLOW ELSEWHERE 
     DP @ PIKE ! 
     \  STAT IS COMPILE 
@@ -419,6 +422,7 @@
     ; 
  
  \ ( -- ) ( ; ) aka figforth semicolon, is IMMEDIATE 
+ : ; 
     \  LOAD LAST, PANIC IF COLON NOT LEAD ELSEWHERE 
     PIKE @ LATEST ! 
     \  STATE IS EXECUTE 
@@ -440,20 +444,20 @@
  \ return the hash of a token word 
  \ ( -- h ) ( HASH ) 
  : HASH 
-      SKIP SPACES 
+    \  SKIP SPACES 
     LITERAL BL 
     BEGIN 
     KEY OVER OVER EQU INVERSE 
     UNTIL 
-      PREPARE DJB2 CONSTANT, ADAPTED FROM CDB_HASH 
+    \  PREPARE DJB2 CONSTANT, ADAPTED FROM CDB_HASH 
     LITERAL 5381 >R 
-      SCAN SPACES AND DO HASH 
+    \  SCAN SPACES AND DO HASH 
     BEGIN 
     R> DJB2 >R 
     KEY OVER OVER EQU 
     INVERSE UNTIL 
     DROP DROP 
-      CLEAR HASH HIGH BIT 
+    \  CLEAR HASH HIGH BIT 
     R> LITERAL MASK_IMM AND 
     ; 
  
@@ -500,12 +504,12 @@
     \   found 
     IMMEDIATEQ STATE @ INVERSE OR 
         IF EXECUTE ELSE COMPILE THEN 
-	\   still not numbers, use $ and hexadecimal 
-         ABORT 
+    \   still not numbers, use $ and hexadecimal 
+        ABORT 
     ELSE 
-	\   still not numbers, use $ and hexadecimal 
-	    ABORT 
-	THEN 
+    \   still not numbers, use $ and hexadecimal 
+        ABORT 
+        THEN 
       NEXT WORD 
     AGAIN 
     ; 
@@ -593,10 +597,10 @@
     ; 
  
  \ --------------------------------------------------------------------- 
-  
+ 
  \ number> and >number not implemented yet 
  \ only $ and . for hexadecimals 
-  
+ 
  : HEX 
     $ 16 BASE ! 
     ; 
