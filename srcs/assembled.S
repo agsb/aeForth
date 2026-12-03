@@ -561,15 +561,11 @@ def_word "colon" hash_COLON
         push tos dsp
 
 # save here, panic if semis not follow elsewhere
-
         lw nos, HEAP * CELL (usr)
-
         sw nos, PIKE * CELL (usr)
 
 # stat is 'compile' == 1
-
         li nos, COMPILE
-
         sw nos, STAT * CELL (usr)
 
 # make a header
@@ -577,9 +573,7 @@ def_word "colon" hash_COLON
 header:
 
 # copy last into (here)
-
         lw tos, LAST * CELL (usr)
-
         call comma
 
 # get a hash of the next token
@@ -595,11 +589,11 @@ docomma:
 
 # ( -- ) #; ( ; ) semis for hash and seek
 .equ hash_SEMIS, 0x0002B59E #; ( ; )
-# update last, panic if colon not lead elsewhere
 def_word "semis" hash_SEMIS IMMEDIATE
 
         push tos dsp
 
+# update last, panic if colon not lead elsewhere
         lw nos, PIKE * CELL (usr)
         sw nos, LAST * CELL (usr)
 
@@ -614,45 +608,6 @@ def_word "semis" hash_SEMIS IMMEDIATE
 
         j docomma
 
-# ( -- ) #; ( ', ) I call donut, is postpone 
-.equ hash_DONUT, 0x005965EE #; ( ', )
-def_word "donut" hash_DONUT
-        push tos dsp
-        call hash
-        call seek
-        beqz tos, miss 
-        call comma
-        pull tos dsp
-        j next 
-
-# skip till end-of-line (\n)
-.equ hash_BACKSLASH, 0x0002B5F9 #; ( \ )
-# ( --  ) #; ( \ ) 
-def_word "backslash" hash_BACKSLASH
-        push tos dsp
-        li nth, 0x0A 
-100:
-        call _getc
-        bne tos, nth, 100b
-        pull tos dsp
-        j next
-
-# code a hexadecimal to a value
-.equ hash_dollar, 0x0002B581 #; ( $ )
-# (  -- w ) #; ( $ ) 
-def_word "dollar" hash_dollar IMMEDIATE
-        push tos dsp
-        call hexto
-        j next
-
-# code a value into hexadecimal
-# ( w -- ) #; ( . ) 
-.equ hash_DOT, 0x0002B58B #; ( . )
-def_word "dot" hash_DOT
-        call tohex
-        pull tos dsp
-        j next
-
 # DUP 0 SWAP LESS ? 
 # ( w -- ) #; ( GBRANCH ) greater than zero 
 .equ hash_GBRANCH, 0x689E2DB6 #; ( GBRANCH ) 
@@ -663,11 +618,53 @@ def_word "gbranch" hash_GBRANCH
         addi ipt, ipt, CELL 
         j next 
  
+# ( -- ) #; ( ', ) I call donut, but is postpone 
+.equ hash_DONUT, 0x005965EE #; ( ', )
+def_word "donut" hash_DONUT
+        push tos dsp
+        call hash
+        call seek
+	# An ambiguous condition exists if name is not found
+        beqz tos, miss
+        call comma
+        pull tos dsp
+        j next 
+
+# skip till end-of-line (\n)
+# must be IMMEDIATE or breaks compilation 
+.equ hash_BACKSLASH, 0x0002B5F9 #; ( \ )
+# ( --  ) #; ( \ ) 
+def_word "backslash" hash_BACKSLASH IMMEDIATE
+        push tos dsp
+        li fty, 0x0A 
+100:
+        call _getc
+        bne tos, fty, 100b
+        pull tos dsp
+        j next
+
+# load a hexadecimal to a value
+.equ hash_dollar, 0x0002B581 #; ( $ )
+# (  -- w ) #; ( $ ) 
+def_word "dollar" hash_dollar IMMEDIATE
+        push tos dsp
+        call hexto
+        j next
+
+# show a value in hexadecimal
+# ( w -- ) #; ( . ) 
+.equ hash_DOT, 0x0002B58B #; ( . )
+def_word "dot" hash_DOT
+        call tohex
+        pull tos dsp
+        j next
+
 # see last word
 # ( -- ) #; ( SEE ) 
 .equ hash_SEE, 0x0B881316 #; ( SEE )
 def_word "see" hash_SEE
         push tos dsp
+
         lw fth, LAST * CELL (usr)
         lw fty, HEAP * CELL (usr)
         
@@ -677,8 +674,6 @@ def_word "see" hash_SEE
         
         j next
         
-#----------------------------------------------------------------------
-
 # see data stack
 # ( -- ) #; ( .S )
 .equ hash_DOTS, 0x005966B8 #; ( .S )
@@ -713,6 +708,16 @@ def_word "dotr" hash_DOTR
         pull tos dsp
         j next
 
+# see pointers
+# ( -- ) #; ( .R )
+.equ hash_SRI, 0x0B88112D #; ( SRI )
+def_word "sri" hash_SRI
+        push tos dsp
+        call show
+	pull tos dsp
+	j next
+ 
+#----------------------------------------------------------------------
 # print a stack in line, top to bottom
 view:
         spush ra
@@ -893,6 +898,81 @@ tohex:
 
         ret
 
+
+#--------------------------------------------------------------------- 
+# show the pointers dsp, rsp, ipt and 4 cells contents
+show:
+        # saves
+        spush ra
+
+	putch '\n'
+	
+	putch 'S'
+	putch ' '
+	mv tos, dsp
+	call tohex
+	putch ' '
+	
+	mv tos, dsp
+	call four
+	putch '\n'
+
+	putch 'R'
+	putch ' '
+	mv tos, rsp
+	call tohex
+	putch ' '
+
+	mv tos, rsp
+	call four
+	putch '\n'
+
+	putch 'I'
+	putch ' '
+	mv tos, ipt
+	call tohex
+	putch ' '
+
+	mv tos, ipt
+	call four
+	putch '\n'
+
+        # loads
+        spull ra
+
+	ret
+
+#--------------------------------------------------------------------- 
+four:
+        # saves
+        spush ra
+
+	mv fty, tos
+	
+	putch '['
+
+	lw tos, 0 (fty)
+	call tohex
+	putch '|'
+
+	lw tos, 4 (fty)
+	call tohex
+	putch '|'
+
+	lw tos, 8 (fty)
+	call tohex
+	putch '|'
+
+	lw tos, 12 (fty)
+	call tohex
+
+	putch ']'
+
+	# loads
+	spull ra
+
+	ret
+	
 #--------------------------------------------------------------------- 
 # dumps memory content from fth to nth
 # 

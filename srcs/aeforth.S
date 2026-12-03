@@ -509,32 +509,9 @@ mode:
 # 
 # run baby ! run baby !
 warp:
-        mv t0, tos
+        #mv t0, tos
+	spush tos 
 
-/*
-        putch '{'
-
-        mv tos, usr
-        call tohex
-
-        putch ' '
-
-        mv tos, dsp
-        call tohex
-
-        putch ' '
-
-        mv tos, rsp
-        call tohex
-
-        putch ' '
-
-        mv tos, ipt
-        call tohex
-
-        putch '}'
-*/
- 
 cont:
 	call clip
 
@@ -542,9 +519,7 @@ cont:
 
         call seek
 
-        bnez tos, eval
-
-	j miss
+        beqz tos, miss
 
 #---------------------------------------------------------------------
 # Eval What Do ( xt -- )
@@ -553,40 +528,42 @@ eval:
 
         # executing ? if state == 0
 
-        lw trd, STAT * CELL (usr)
+        lw fty, STAT * CELL (usr)
 
-        li tmp, EXECUTE
+        # li fty, EXECUTE
 
-        beq trd, tmp, execute
+        #beq trd, fty, execute
 
-        # immediate ? if flag in tmp
+	# EXECUTE is 0x0
+	
+	beqz fty, execute
 
-        lw tmp, -1 * CELL (tos)
+        # immediate ? 
+
+        lw fty, -1 * CELL (tos)
         
-        srl tmp, tmp, 31
+        srl fty, fty, 31
 
-        bne tmp, zero, execute
+        bne fty, zero, execute
 
 # must uses for argument
 
 # compiling
 compile:
-        
         call comma
 
-        mv tos, t0
+	spull tos 
 
         j warp
 
 # executing
 execute:
-
         # could be a move instead of la  
         la ipt, _warp
 
         mv nos, tos
 
-        mv tos, t0
+        spull tos  
 
         j pick
 
@@ -805,17 +782,17 @@ comma:
 # using round robin return stack, with 32 * 4 bytes
 #
 #---------------------------------------------------------------------- 
-# aka EXIT
+# aka EXIT, pull 
 unnest: 
 
         putch 'U'
         
         lw ipt, 0 (rsp)
-        addi rsp, rsp, +1*CELL
+        addi rsp, rsp, +1 * CELL
         j next 
 
 #---------------------------------------------------------------------- 
-# aka DOCOL 
+# aka DOCOL, push  
 nest: 
 .ifdef beats
         addi cn2, cn2, 1
@@ -823,21 +800,18 @@ nest:
 
         putch 'N' 
 
-        addi rsp, rsp, -1*CELL
+        addi rsp, rsp, -1 * CELL
         sw ipt, 0 (rsp)
+
 move: 
         mv ipt, nos 
- 
+
 #---------------------------------------------------------------------- 
 # aka NEXT 
 next: 
 .ifdef beats
         addi cn0, cn0, 1
 .endif
-
-        putch 'X' 
-
-        # no round-robin limit
         lw nos, 0 (ipt)
         addi ipt, ipt, CELL
         
@@ -845,6 +819,18 @@ next:
 # this is the tipping point, above nib only compiled words 
 # when (nos > nib) goto nest
 pick: 
+/*
+	mv t1, tos
+	mv t2, nos
+	mv tos, ipt
+	call tohex
+	putch ':' 
+	mv tos, t2
+	call tohex
+	putch '\n' 
+	mv tos, t1
+	mv nos, t2
+ */
         bge nos, nib, nest 
  
 #---------------------------------------------------------------------- 
